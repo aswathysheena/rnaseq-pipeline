@@ -1,0 +1,62 @@
+#!/bin/bash
+#SBATCH --job-name=star_align
+#SBATCH --output={{LOG_DIR}}/star_%A_%a.out
+#SBATCH --error={{LOG_DIR}}/star_%A_%a.err
+#SBATCH --time={{TIME}}
+#SBATCH --mem={{MEMORY}}
+#SBATCH --cpus-per-task={{THREADS}}
+#SBATCH --array=0-{{NUM_SAMPLES_MINUS_1}}
+
+set -euo pipefail
+
+SAMPLES_FILE="{{SAMPLES_FILE}}"
+LINE=$(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" "$SAMPLES_FILE")
+SAMPLE=$(echo "$LINE" | cut -f1)
+R1=$(echo "$LINE" | cut -f2)
+R2=$(echo "$LINE" | cut -f3)
+
+STAR_OUT_DIR="{{OUT_DIR}}/STAR/${SAMPLE}"
+mkdir -p "$STAR_OUT_DIR"
+#mkdir -p "hla-typing"
+
+echo $R1
+echo $R2
+ {{STAR_BIN}} \
+  --runThreadN {{THREADS}} \
+  --genomeDir {{GENOME_DIR}} \
+  --readFilesIn $R1 $R2 \
+  --readFilesCommand zcat \
+  --outFileNamePrefix $STAR_OUT_DIR/ \
+  --outSAMtype BAM SortedByCoordinate \
+  --runMode alignReads \
+  --quantMode GeneCounts
+
+echo "STAR alignment completed."
+
+# ---- arcasHLA ----
+sample=$SAMPLE
+HLA_OUT_DIR="{{OUT_DIR}}/HLA-TYPING/${SAMPLE}"
+mkdir -p $HLA_OUT_DIR
+echo $STAR_OUT_DIR
+
+
+mkdir -p {{TMP_DIR}}/$SAMPLE
+chmod u+w {{TMP_DIR}}/
+mkdir -p {{LOG_DIR}}/${sample}
+
+samtools sort -@ 30 $STAR_OUT_DIR/Aligned.sortedByCoord.out.bam -o $STAR_OUT_DIR/Aligned.sortedByCoord.out_sorted.bam 2> {{LOG_DIR}}/$SAMPLE/sort_$SAMPLE.log
+samtools index -@ 30 $STAR_OUT_DIR/Aligned.sortedByCoord.out_sorted.bam
+
+ARCAS="arcasHLA"
+$ARCAS extract -t {{THREADS}} $STAR_OUT_DIR/*_sorted.bam -o $HLA_OUT_DIR --temp {{TMP_DIR}}/_$SAMPLE/
+
+$ARCAS genotype $HLA_OUT_DIR/*.extracted.1.fq.gz $HLA_OUT_DIR/*.extracted.2.fq.gz -o $HLA_OUT_DIR -t {{THREADS}} 
+
+$ARCAS merge -i $HLA_OUT_DIR -o $HLA_OUT_DIR --run run_$SAMPLE
+
+
+
+
+# echo "arcasHLA completed."
+#python analysis_utils.py {{OUT_DIR}}/ hpv_heatnap_map.png  $SAMPLE 
+

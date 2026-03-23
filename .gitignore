@@ -1,0 +1,46 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Pipeline Artifacts (Local/HPC specific)
+# These are generated at runtime and should not be pushed to Git
+pipeline/config.json
+pipeline/samples.txt
+pipeline/star_batch.sh
+pipeline/logs/
+pipeline/out_dir/
+
+# Dependencies and References
+# Large binaries and genomics references should stay out of Git
+deps/
+pipeline/deps/
+
+# OS/IDE
+.DS_Store
+.vscode/
+.idea/
+*.lnk
+
+# Large Installers/Zips
+pipeline/*.sh. installer
+pipeline/*.zip
+pipeline/*.sh
+!pipeline/config.sh
+!pipeline/install_bs.sh
+
+# Logs and Backups
+pipeline/Log.out
+pipeline/Log.progress.out
+pipeline/samples-bkp.txt
+pipeline/tets_arcashla.sbatch
+pipeline/usgae.sh
